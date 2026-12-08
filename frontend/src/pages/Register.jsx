@@ -12,12 +12,12 @@ export default function Register() {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
     setError(''); setBusy(true);
-    try { await register(f.name, f.email, f.password); navigate('/'); }
+    try { await register(f.name, f.email, f.password); navigate('/dashboard'); }
     catch (ex) { setError(ex.message); }
     finally { setBusy(false); }
   };

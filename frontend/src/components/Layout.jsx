@@ -2,7 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 
 const NAV = [
-  ['/', 'Dashboard', true],
+  ['/dashboard', 'Dashboard'],
   ['/construction', 'Construction Calculator'],
   ['/renovation', 'Renovation Calculator'],
   ['/materials', 'Material Estimator'],

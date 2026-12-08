@@ -23,10 +23,11 @@ function Protected({ children, admin }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Calculator type="construction" />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route element={<Protected><Layout /></Protected>}>
-        <Route index element={<Dashboard />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="construction" element={<Calculator key="c" type="construction" />} />
         <Route path="renovation" element={<Calculator key="r" type="renovation" />} />
         <Route path="materials" element={<Materials />} />
