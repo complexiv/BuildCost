@@ -1,17 +1,38 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const db = require('./db');
 
 if (!process.env.JWT_SECRET) {
-  console.error('Thiếu JWT_SECRET trong file .env');
+  console.error('Thiếu JWT_SECRET trong biến môi trường');
   process.exit(1);
 }
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+
+// Nhiều link, ngăn cách bằng dấu phẩy. Tự bỏ khoảng trắng và dấu / ở cuối.
+const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use(cors({ origin: origins }));
 app.use(express.json({ limit: '200kb' }));
 
+app.get('/', (req, res) => res.send('BuildCost API is running'));
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+
+// Kiểm tra backend đã nối được Aiven chưa
+app.get('/api/health/db', async (req, res, next) => {
+  try {
+    const pool = db.pool || db;
+    await pool.query('SELECT 1');
+    res.json({ db: 'ok' });
+  } catch (e) {
+    next(e);
+  }
+});
+
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/catalog'));
 app.use('/api', require('./routes/projects'));
@@ -28,4 +49,4 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 4000);
-app.listen(port, () => console.log(`BuildCost API chạy tại http://localhost:${port}`));
+app.listen(port, () => console.log(`BuildCost API chạy ở port ${port}`));
