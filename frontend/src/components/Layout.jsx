@@ -1,11 +1,14 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 const NAV = [
   ['/dashboard', 'Dashboard'],
   ['/construction', 'Construction Calculator'],
   ['/renovation', 'Renovation Calculator'],
   ['/materials', 'Material Estimator'],
+  ['/compare', 'So sánh dự án'],
+  ['/suppliers', 'Nhà cung cấp gần đây'],
   ['/history', 'Project History'],
   ['/guides', 'Cost Guide'],
   ['/account', 'Account'],
@@ -31,6 +34,7 @@ export default function Layout() {
       <main className="main">
         <div className="topbar">
           <span className="user-chip"><span className="avatar" />{user.name}</span>
+          <ThemeToggle />
           <button className="btn btn-secondary btn-sm" onClick={() => { logout(); navigate('/login'); }}>Đăng xuất</button>
         </div>
         <Outlet />

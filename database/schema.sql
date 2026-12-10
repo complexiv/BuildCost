@@ -1,6 +1,9 @@
--- BuildCost schema (MySQL 8+)
-CREATE DATABASE IF NOT EXISTS buildcost CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE buildcost;
+-- BuildCost schema (MySQL 8+) - dung cho Aiven (database defaultdb)
+USE defaultdb;
+
+SET FOREIGN_KEY_CHECKS = 0;
+-- Bang cu tu ban truoc (neu con)
+DROP TABLE IF EXISTS project_history, project_materials, material_categories;
 
 DROP TABLE IF EXISTS estimates;
 DROP TABLE IF EXISTS projects;
@@ -9,6 +12,8 @@ DROP TABLE IF EXISTS materials;
 DROP TABLE IF EXISTS unit_prices;
 DROP TABLE IF EXISTS regions;
 DROP TABLE IF EXISTS users;
+
+SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,

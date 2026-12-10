@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useMoney } from '../money.jsx';
 import { FINISH } from '../format.js';
 import { Alert, Field, Table } from '../components/ui.jsx';
 
+const COST_CATEGORY_LABELS = {
+  Foundation: 'Móng nhà',
+  Structure: 'Kết cấu khung',
+  Roofing: 'Mái nhà',
+  Finishing: 'Hoàn thiện',
+  Other: 'Hạng mục khác',
+  Demolition: 'Tháo dỡ',
+  'Plumbing & electrical': 'Điện nước',
+  Materials: 'Vật liệu',
+  Labor: 'Nhân công',
+};
+
 export default function Calculator({ type }) {
   const isC = type === 'construction';
   const money = useMoney();
-  const { user, logout } = useAuth();
-  const location = useLocation();
-  const isHome = location.pathname === '/';
+  const { user } = useAuth();
   const [prices, setPrices] = useState([]);
   const [regions, setRegions] = useState([]);
   const [f, setF] = useState({ buildingType: '', finishLevel: 'standard', regionId: '', area: 100, floors: 3 });
@@ -103,20 +113,6 @@ export default function Calculator({ type }) {
 
   return (
     <div className="estimator-page">
-      {isHome && (
-        <header className="public-header">
-          <Link className="logo" to="/"><span className="logo-mark" />BuildCost</Link>
-          <div className="public-actions">
-            {user ? (
-              <>
-                <Link className="btn btn-secondary btn-sm" to="/history">Dự án của tôi</Link>
-                <button className="btn btn-dark btn-sm" onClick={logout}>Đăng xuất</button>
-              </>
-            ) : <Link className="btn btn-dark btn-sm" to="/login">Đăng nhập</Link>}
-          </div>
-        </header>
-      )}
-
       <section className="estimate-hero">
         <div className="hero-copy">
           <span className="eyebrow"><span className="eyebrow-mark">✦</span> CÔNG CỤ ƯỚC TÍNH MIỄN PHÍ</span>
@@ -129,7 +125,7 @@ export default function Calculator({ type }) {
       </section>
 
       <nav className="estimator-tabs" aria-label="Công cụ BuildCost">
-        <Link className={isC ? 'tool-tab active' : 'tool-tab'} to="/"><span>⌂</span> Ước tính xây nhà</Link>
+        <Link className={isC ? 'tool-tab active' : 'tool-tab'} to="/construction"><span>⌂</span> Ước tính xây nhà</Link>
         <Link className={!isC ? 'tool-tab active' : 'tool-tab'} to="/renovation"><span>↗</span> Cải tạo nhà</Link>
         <Link className="tool-tab" to="/materials"><span>▦</span> Dự toán vật liệu</Link>
       </nav>
@@ -240,7 +236,7 @@ export default function Calculator({ type }) {
         </form>
 
         <aside className="estimate-result">
-          <div className="result-card card">
+          <div className="result-card card" id="estimate-result">
             <div className="result-heading">
               <span className="result-kicker">DỰ TOÁN CỦA BẠN</span>
               <span className="result-status"><span /> Ước tính</span>
@@ -257,14 +253,18 @@ export default function Calculator({ type }) {
                 <span className="muted small">Khoảng chi phí dự kiến</span>
                 <div className="big-number">{money.range(result.totalMin, result.totalMax)}</div>
                 <p className="small muted">Dựa trên {Number(f.area).toLocaleString('vi-VN')} m²{isC ? ` × ${f.floors} tầng` : ' tổng diện tích'}, mức hoàn thiện {FINISH[f.finishLevel]}.</p>
+                <div className="result-metrics">
+                  <div><span>Diện tích tính toán</span><strong>{(Number(f.area) * (isC ? Number(f.floors) : 1)).toLocaleString('vi-VN')} m²</strong></div>
+                  <div><span>Chi phí tham khảo / m²</span><strong>{money.range(result.totalMin / (Number(f.area) * (isC ? Number(f.floors) : 1)), result.totalMax / (Number(f.area) * (isC ? Number(f.floors) : 1)))}</strong></div>
+                </div>
                 <div className="result-divider" />
                 <h3>Phân bổ chi phí</h3>
                 <Table head={['Hạng mục', 'Ước tính']}>
                   {result.breakdown.map((item) => (
-                    <tr key={item.category}><td>{item.category}</td><td>{money.fmt(item.amount)}</td></tr>
+                    <tr key={item.category}><td>{COST_CATEGORY_LABELS[item.category] || item.category}</td><td>{money.fmt(item.amount)}</td></tr>
                   ))}
                 </Table>
-                <p className="small muted result-note">Đơn giá cơ sở {money.fmt(result.pricePerM2)}/m², chưa nhân hệ số khu vực. Đây là số liệu minh hoạ, không phải báo giá chính thức.</p>
+                <p className="small muted result-note">Đơn giá cơ sở {money.fmt(result.pricePerM2)}/m²; tổng dự toán đã tính hệ số khu vực. Cơ cấu hạng mục và đơn giá là dữ liệu tham khảo, không phải báo giá chính thức.</p>
                 {user ? (
                   <>
                     <button className="btn btn-dark save-button" onClick={save} disabled={saved}>{saved ? 'Đã lưu dự án' : 'Lưu dự án'}</button>
@@ -277,7 +277,72 @@ export default function Calculator({ type }) {
           <div className="trust-card"><span className="trust-icon">✓</span><p><strong>Ước tính minh bạch</strong><br />Dễ dàng điều chỉnh thông tin và tính lại bất cứ lúc nào.</p></div>
         </aside>
       </div>
-      <footer className="estimator-footer">© BuildCost · Dự toán xây dựng nhà ở miễn phí</footer>
+
+      <section className="estimate-explainer" aria-labelledby="estimate-explainer-title">
+        <div className="explainer-intro">
+          <span className="eyebrow">HIỂU RÕ CON SỐ DỰ TOÁN</span>
+          <h2 id="estimate-explainer-title">Lập ngân sách xây nhà, bắt đầu từ những yếu tố quan trọng</h2>
+          <p>BuildCost giúp bạn hình dung ngân sách ban đầu trước khi trao đổi với kiến trúc sư hoặc nhà thầu. Hãy xem kết quả như một điểm khởi đầu để đặt câu hỏi và so sánh phương án.</p>
+        </div>
+        <div className="explainer-grid">
+          <article className="explainer-card">
+            <span className="explainer-number">01</span>
+            <h3>Dự toán được tính như thế nào?</h3>
+            <p>{isC ? 'Chi phí xây mới dựa trên diện tích mỗi tầng, số tầng, loại công trình, mức hoàn thiện và khu vực.' : 'Chi phí cải tạo dựa trên diện tích, loại hạng mục, mức hoàn thiện và khu vực bạn chọn.'}</p>
+            <div className="formula">{isC ? 'Đơn giá × diện tích × số tầng × hệ số khu vực' : 'Đơn giá × diện tích × hệ số khu vực'}</div>
+            <p className="small muted">Khoảng dự toán hiện thể hiện mức thấp hơn 10% và cao hơn 20% so với giá trị cơ sở.</p>
+          </article>
+          <article className="explainer-card">
+            <span className="explainer-number">02</span>
+            <h3>Những yếu tố làm thay đổi chi phí</h3>
+            <ul>
+              <li>Vị trí, điều kiện mặt bằng và khả năng vận chuyển vật liệu.</li>
+              <li>Diện tích, số tầng, loại công trình và mức hoàn thiện.</li>
+              <li>Thiết kế, chất lượng vật liệu, nhân công và thời điểm thi công.</li>
+            </ul>
+          </article>
+          <article className="explainer-card">
+            <span className="explainer-number">03</span>
+            <h3>Đọc bảng phân bổ chi phí</h3>
+            <p>{isC ? 'Bảng chia dự toán tham khảo thành móng, kết cấu khung, mái, hoàn thiện và các hạng mục khác.' : 'Bảng chia dự toán tham khảo thành tháo dỡ, điện nước, vật liệu, nhân công và các hạng mục khác.'}</p>
+            <p className="small muted">Tỷ trọng là mô hình tham khảo, không thay thế bảng khối lượng hoặc dự toán bóc tách theo bản vẽ.</p>
+          </article>
+        </div>
+        <div className="estimate-scope">
+          <div>
+            <span className="scope-label">CÔNG CỤ NÀY PHÙ HỢP ĐỂ</span>
+            <p><strong>Lên ngân sách sơ bộ và so sánh phương án.</strong> Bạn có thể điều chỉnh dữ liệu đầu vào, lưu dự án và dùng kết quả để chuẩn bị trao đổi với đơn vị thi công.</p>
+          </div>
+          <div>
+            <span className="scope-label">CẦN XÁC NHẬN RIÊNG</span>
+            <p>Chi phí đất, thiết kế, giấy phép, thuế, nội thất rời, điều kiện nền móng đặc biệt và các khoản chưa nêu trong báo giá cần được xác nhận trực tiếp.</p>
+          </div>
+        </div>
+        <div className="estimate-faq">
+          <div className="faq-heading">
+            <span className="eyebrow">CÂU HỎI THƯỜNG GẶP</span>
+            <h2>Trước khi bắt đầu xây dựng</h2>
+          </div>
+          <details>
+            <summary>Dự toán trên BuildCost có phải báo giá nhà thầu không?</summary>
+            <p>Không. Đây là khoảng ước tính để lập kế hoạch ban đầu dựa trên thông tin bạn nhập và đơn giá tham khảo được quản trị trên hệ thống. Hãy yêu cầu nhà thầu cung cấp báo giá chi tiết theo bản vẽ và điều kiện thực tế.</p>
+          </details>
+          <details>
+            <summary>Diện tích và số tầng được tính như thế nào?</summary>
+            <p>{isC ? 'Nhập diện tích sàn của một tầng và số tầng dự kiến; hệ thống nhân hai giá trị này để ước tính tổng diện tích xây dựng.' : 'Nhập tổng diện tích khu vực dự kiến cải tạo; công cụ cải tạo không nhân thêm số tầng.'}</p>
+          </details>
+          <details>
+            <summary>Tại sao chi phí thực tế có thể khác kết quả?</summary>
+            <p>Đơn giá vật liệu và nhân công thay đổi theo thời gian, khu vực, thiết kế, điều kiện thi công và phạm vi hợp đồng. Các hạng mục đặc biệt có thể chưa được phản ánh trong mô hình tham khảo.</p>
+          </details>
+          <details>
+            <summary>Làm sao để có dự toán chính xác hơn?</summary>
+            <p>Chuẩn bị bản vẽ, thống nhất phạm vi công việc và cấp vật liệu, sau đó xin báo giá bóc tách khối lượng từ nhiều nhà thầu. Đối chiếu rõ các khoản đã bao gồm, chưa bao gồm và điều kiện phát sinh.</p>
+          </details>
+        </div>
+        <p className="estimate-legal">Thông tin trên chỉ phục vụ tham khảo, không phải tư vấn kỹ thuật, cam kết chi phí hay báo giá thi công. Vui lòng xác minh đơn giá tại địa phương với chuyên gia đủ năng lực trước khi đưa ra quyết định.</p>
+      </section>
+      <footer className="estimator-footer">© BuildCost · Công cụ dự toán tham khảo cho kế hoạch xây dựng và cải tạo nhà ở</footer>
     </div>
   );
 }

@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { Alert, Field } from '../components/ui.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 export function AuthShell({ title, sub, children }) {
   return (
     <div className="auth-page">
+      <div className="auth-theme-toggle"><ThemeToggle /></div>
       <div className="auth-brand">
         <div className="logo big"><span className="logo-mark" />BuildCost</div>
         <h1>Ước tính chi phí xây dựng trong vài phút</h1>

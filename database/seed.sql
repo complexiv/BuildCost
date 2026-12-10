@@ -1,4 +1,4 @@
-USE buildcost;
+USE defaultdb;
 
 INSERT INTO regions (name, cost_factor) VALUES
 ('Hà Nội',1.05),('TP. Hồ Chí Minh',1.10),('Đà Nẵng',1.00),('Cần Thơ',0.95),('Tỉnh khác',0.90);
